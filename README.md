@@ -4,7 +4,7 @@ Lançador de aplicativos GTK 4/Libadwaita com backend Rust. O nome remete ao enc
 
 ![Demonstração do Emaús: busca de arquivos, calculadora, versículo do dia e leitor da Bíblia](docs/emaus-demo.gif)
 
-[Assista ao vídeo em MP4](docs/emaus-demo.mp4) · Os nomes de arquivos, pastas e o progresso de leitura nas imagens são fictícios.
+[Baixar o vídeo em MP4](https://github.com/allansousadev/emaus/raw/main/docs/emaus-demo.mp4) · Os nomes de arquivos, pastas e o progresso de leitura nas imagens são fictícios.
 
 | Lançador | Busca de arquivos | Leitor da Bíblia |
 | --- | --- | --- |
