@@ -1,0 +1,14 @@
+/target/
+/dist/
+__pycache__/
+*.pyc
+.env
+*.tsv
+leitura.json
+# Texto da NVI protegido por direitos autorais: copie os PDFs para a raiz.
+*.pdf
+# Bíblias importadas, pacotes e dados locais nunca vão para o repositório.
+*.json
+*.tar.gz
+*.log
+.claude/
