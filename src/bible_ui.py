@@ -364,7 +364,7 @@ class ChapterReader(ReadingControls, Adw.ApplicationWindow):
         self.side_title = Gtk.Label(xalign=0); self.side_title.add_css_class('title-3'); side.append(self.side_title)
         note = Gtk.Label(label='Capítulos', xalign=0); note.add_css_class('dim-label'); side.append(note)
         side_scroll = Gtk.ScrolledWindow(vexpand=True); side.append(side_scroll)
-        self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=5, min_children_per_line=5, row_spacing=4, column_spacing=4)
+        self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=4, min_children_per_line=4, row_spacing=4, column_spacing=4)
         side_scroll.set_child(self.grid)
         try:
             self.chapters = load_chapters()

@@ -2,6 +2,14 @@
 
 Lançador de aplicativos GTK 4/Libadwaita com backend Rust. O nome remete ao encontro de Jesus com os discípulos no caminho de Emaús, em Lucas 24:13–35. Digite `emaus` para abrir a passagem no navegador padrão. Inclui uma Bíblia completa em domínio público para leitura offline e versículo diário.
 
+![Demonstração do Emaús: busca de arquivos, calculadora, versículo do dia e leitor da Bíblia](docs/emaus-demo.gif)
+
+[Assista ao vídeo em MP4](docs/emaus-demo.mp4) · Os nomes de arquivos, pastas e o progresso de leitura nas imagens são fictícios.
+
+| Lançador | Busca de arquivos | Leitor da Bíblia |
+| --- | --- | --- |
+| ![Lançador com os aplicativos mais usados](docs/emaus-lancador.png) | ![Busca por "relatorio" com arquivos e pastas](docs/emaus-busca.png) | ![Leitor da Bíblia aberto em Salmos 23](docs/emaus-biblia.png) |
+
 ## Instalação local
 
 Requer Linux com sessão GNOME (Wayland ou X11), systemd de usuário, Rust/Cargo e Python 3 do sistema com PyGObject, GTK 4.16+ e Libadwaita 1.6+. Também usa `zenity`, `gtk-launch`, `xdg-open`, `notify-send` e, no Wayland, `wl-copy`/`wl-paste`.
