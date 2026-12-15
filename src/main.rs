@@ -317,9 +317,15 @@ fn scan_appimages(dir: &Path, query: &str, out: &mut Vec<Item>) {
         out.extend(appimage(name, path, kind, &fold(name), &q));
     });
 }
+// Verses imported by the user, or else the bundled public domain Bible.
+fn bible_text() -> Option<String> {
+    fs::read_to_string(home().join(".local/share/emaus/biblia.tsv"))
+        .ok()
+        .filter(|text| !text.trim().is_empty())
+        .or_else(|| fs::read_to_string(app_root().join("data/biblia.tsv")).ok())
+}
 fn daily_verse() -> Option<(String, String)> {
-    let path = home().join(".local/share/emaus/biblia.tsv");
-    let content = fs::read_to_string(path).ok()?;
+    let content = bible_text()?;
     let verses: Vec<_> = content
         .lines()
         .filter_map(|line| line.split_once('\t'))
@@ -340,7 +346,7 @@ fn daily_verse() -> Option<(String, String)> {
 }
 fn random_verse() -> Option<(String, String)> {
     use std::io::Read;
-    let content = fs::read_to_string(home().join(".local/share/emaus/biblia.tsv")).ok()?;
+    let content = bible_text()?;
     let verses: Vec<_> = content
         .lines()
         .filter_map(|line| line.split_once('\t'))
@@ -614,8 +620,8 @@ fn search(query: &str, emit: &mut dyn FnMut(Vec<Item>)) -> Vec<Item> {
     let q = query.trim();
     if q.eq_ignore_ascii_case("biblia") || q.eq_ignore_ascii_case("bíblia") {
         return vec![(
-            "Ler Bíblia NVI".into(),
-            "PDFs locais · favoritos, páginas lidas e trechos salvos".into(),
+            "Ler a Bíblia".into(),
+            "Bíblia Portuguesa Mundial · favoritos, capítulos lidos e trechos salvos".into(),
             "accessories-dictionary".into(),
             "bible:".into(),
         )];
@@ -625,7 +631,7 @@ fn search(query: &str, emit: &mut dyn FnMut(Vec<Item>)) -> Vec<Item> {
             "Emaús — Lucas 24:13–35".into(),
             "Os discípulos no caminho de Emaús".into(),
             "web-browser".into(),
-            "open:https://www.bible.com/pt/bible/129/LUK.24.13-35.NVI".into(),
+            "open:https://ebible.org/porbrbsl/LUK24.htm".into(),
         )];
     }
     if q.eq_ignore_ascii_case("aleatorio") || q.to_lowercase() == "aleatório" {
@@ -892,8 +898,7 @@ fn activate(value: &str) {
             Err(e) => notify(&e.to_string()),
         }
     } else if let Some(reference) = value.strip_prefix("verse-random:") {
-        let content =
-            fs::read_to_string(home().join(".local/share/emaus/biblia.tsv")).unwrap_or_default();
+        let content = bible_text().unwrap_or_default();
         if let Some((_, text)) = content
             .lines()
             .filter_map(|line| line.split_once('\t'))
@@ -1217,7 +1222,7 @@ mod tests {
     fn bible_link_points_to_road_to_emmaus() {
         let result = search("emaús");
         assert!(result[0].0.contains("Lucas 24:13–35"));
-        assert!(result[0].3.contains("LUK.24.13-35.NVI"));
+        assert!(result[0].3.contains("porbrbsl/LUK24"));
     }
     #[test]
     fn filters_files_and_directories_case_insensitively() {

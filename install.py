@@ -86,7 +86,7 @@ print(f"Ícone e lançador desktop: {desktop}")
 bible_desktop = data_dir / "applications/io.github.emaus.Biblia.desktop"
 bible_desktop.write_text(
     '[Desktop Entry]\nType=Application\nName=Bíblia Emaús\n'
-    'Comment=Leitor da Bíblia NVI\n'
+    'Comment=Leitor da Bíblia\n'
     f'Exec="{exec_path}" --bible\nIcon=io.github.emaus.Launcher\n'
     'Terminal=false\nNoDisplay=true\nCategories=Utility;\n', encoding="utf-8")
 

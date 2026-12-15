@@ -92,19 +92,27 @@ pub fn run() -> bool {
         "nenhum arquivo .desktop encontrado; confira XDG_DATA_DIRS",
     );
     let root = crate::app_root();
-    for pdf in ["AT-NVI-Pt.pdf", "NT-NVI-Pt.pdf"] {
+    report(
+        root.join("data/biblia.tsv").is_file(),
+        Level::Failure,
+        "Bíblia padrão",
+        "data/biblia.tsv ausente; restaure-o com git checkout -- data",
+    );
+    // Page viewer only: both PDFs are optional and supplied by the user.
+    for pdf in ["biblia-at.pdf", "biblia-nt.pdf"] {
+        let path = root.join(pdf);
         report(
-            is_pdf(&root.join(pdf)),
+            !path.exists() || is_pdf(&path),
             Level::Warning,
             pdf,
-            "ausente ou inválido; a leitura da Bíblia não funcionará",
+            "não é um PDF válido",
         );
     }
     report(
         crate::daily_verse().is_some(),
         Level::Warning,
         "Versículo do dia",
-        "execute python3 importar-pdfs.py",
+        "nenhum versículo disponível; confira data/biblia.tsv",
     );
     let home = crate::home();
     let data = env::var_os("XDG_DATA_HOME")

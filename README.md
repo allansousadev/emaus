@@ -1,10 +1,10 @@
 # Emaús
 
-Lançador de aplicativos GTK 4/Libadwaita com backend Rust. O nome remete ao encontro de Jesus com os discípulos no caminho de Emaús, em Lucas 24:13–35. Digite `emaus` para abrir a passagem na NVI pelo navegador padrão.
+Lançador de aplicativos GTK 4/Libadwaita com backend Rust. O nome remete ao encontro de Jesus com os discípulos no caminho de Emaús, em Lucas 24:13–35. Digite `emaus` para abrir a passagem no navegador padrão. Inclui uma Bíblia completa em domínio público para leitura offline e versículo diário.
 
 ## Instalação local
 
-Requer Linux com sessão GNOME (Wayland ou X11), systemd de usuário, Rust/Cargo e Python 3 do sistema com PyGObject, GTK 4.16+ e Libadwaita 1.6+. Também usa `zenity`, `gtk-launch`, `xdg-open`, `notify-send`, `pdftotext`/`pdftoppm` (Poppler) e, no Wayland, `wl-copy`/`wl-paste`.
+Requer Linux com sessão GNOME (Wayland ou X11), systemd de usuário, Rust/Cargo e Python 3 do sistema com PyGObject, GTK 4.16+ e Libadwaita 1.6+. Também usa `zenity`, `gtk-launch`, `xdg-open`, `notify-send` e, no Wayland, `wl-copy`/`wl-paste`.
 
 ### Com comandos
 
@@ -15,7 +15,12 @@ Requer Linux com sessão GNOME (Wayland ou X11), systemd de usuário, Rust/Cargo
      gtk4 libadwaita gtk3 glib2 poppler-utils zenity xdg-utils libnotify wl-clipboard
    ```
 
-   Debian/Ubuntu: `sudo apt install git cargo build-essential python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 poppler-utils zenity xdg-utils libnotify-bin wl-clipboard`.
+   Debian/Ubuntu:
+
+   ```sh
+   sudo apt install git cargo build-essential python3-gi python3-gi-cairo \
+     gir1.2-gtk-4.0 gir1.2-adw-1 poppler-utils zenity xdg-utils libnotify-bin wl-clipboard
+   ```
 
 2. Clone no local definitivo (o comando `emaus` e o timer apontam para esta pasta; não a mova depois):
 
@@ -34,7 +39,7 @@ Requer Linux com sessão GNOME (Wayland ou X11), systemd de usuário, Rust/Cargo
    ~/.local/bin/emaus --check
    ```
 
-4. Bíblia (opcional). O texto da NVI tem direitos autorais e **não** faz parte do repositório. Se você possui os PDFs, copie `AT-NVI-Pt.pdf` e `NT-NVI-Pt.pdf` para a raiz do projeto e rode `/usr/bin/python3 importar-pdfs.py`. Outra opção é importar uma Bíblia JSON de fonte licenciada: `/usr/bin/python3 importar-biblia.py /caminho/biblia.json` (formato em [Bíblia offline](#bíblia-offline)).
+4. Bíblia: nada a fazer. O repositório já traz a Bíblia Portuguesa Mundial, em domínio público, em `data/biblia.tsv` (detalhes em [Bíblia offline](#bíblia-offline)).
 
 `install.py` cria `~/.local/bin/emaus`, os atalhos `.desktop`, o atalho global `Ctrl+Espaço` no GNOME e ativa o timer `emaus-versiculo.timer` (versículo diário às 10:30; clicar na notificação abre a Bíblia no capítulo do versículo). Atalhos existentes são preservados. Para desinstalar: `systemctl --user disable --now emaus-versiculo.timer` e remova `~/.local/bin/emaus`, `~/.local/share/applications/io.github.emaus.*.desktop` e o atalho em Configurações > Teclado.
 
@@ -70,7 +75,7 @@ Qualquer outro agente com acesso ao terminal (Cursor, Aider, Copilot CLI etc.) s
 - `. texto`: busca arquivos e pastas não ocultos na pasta pessoal e no sistema, até 200 resultados.
 - `g`, `yt`, `ddg`, `w` seguidos de texto: busca específica na web.
 - `emaus`: passagem bíblica de Lucas 24:13–35.
-- `aleatorio` ou `versiculo: aleatorio`: sorteia um versículo da Bíblia importada.
+- `aleatorio` ou `versiculo: aleatorio`: sorteia um versículo da Bíblia.
 - `versiculo`: mostra o mesmo versículo selecionado para o dia e abre a leitura ao selecionar.
 - `> comando`: executa comando no shell; `cb` edita o clipboard Wayland.
 
@@ -102,18 +107,22 @@ make check   # ou emaus --check: verifica dependências e instalação
 
 Os testes de interface usam um GNOME invisível (`mutter` e `dbus-run-session`), com pasta pessoal temporária. Os de integridade substituem programas externos por simulações.
 
-Os PDFs da NVI não são versionados: copie-os para a raiz do projeto.
-
 ## Bíblia offline
 
-Digite `biblia` para ler os dois PDFs locais de NVI (`AT-NVI-Pt.pdf` e `NT-NVI-Pt.pdf`). Use os botões para favoritar e marcar páginas como lidas. Navegue por livro e capítulo, use A− e A+ para ajustar a fonte e selecione um trecho para usar **Salvar seleção**. A extração automática pode apresentar falhas em algumas páginas; **Páginas do PDF** abre o documento original e os favoritos anteriores; **Favoritos e salvos** permite reabrir páginas e remover itens. O progresso e os trechos ficam em `~/.local/share/emaus/leitura.json`.
+Digite `biblia` para abrir o leitor. O texto padrão é a **Bíblia Portuguesa Mundial** (BPM), em português do Brasil e em domínio público, distribuída por [eBible.org](https://ebible.org/find/show.php?id=porbrbsl). São os 66 livros, em `data/biblia.tsv`; origem e conversão estão em [`data/FONTE.md`](data/FONTE.md). Segundo o eBible.org, a tradução ainda está em revisão.
 
-Os PDFs fornecidos datam de 2005 e não são a revisão NVI mais recente. A leitura abrange os dois PDFs completos; a seleção automática para `versiculo` e notificações contém 11 versículos conferidos de Gênesis extraídos desses PDFs, não a Bíblia inteira. Para preparar essa seleção:
+Navegue por livro e capítulo, favorite e marque capítulos como lidos, use A− e A+ para ajustar a fonte e selecione um trecho para usar **Salvar seleção**. **Favoritos e salvos** reabre ou remove itens. O progresso e os trechos ficam em `~/.local/share/emaus/leitura.json`. O versículo do dia, `versiculo` e `aleatorio` usam a mesma Bíblia; o versículo do dia depende da data local.
+
+### Outras traduções
+
+Para usar outra tradução no versículo do dia e no sorteio, importe uma Bíblia JSON de fonte que permita esse uso:
 
 ```sh
-python3 importar-pdfs.py
+/usr/bin/python3 importar-biblia.py /caminho/biblia.json
 ```
 
-É possível importar uma Bíblia JSON completa de fonte licenciada com `python3 importar-biblia.py /caminho/biblia.json`. O JSON deve ter `books`, cada livro com `name` e `chapters`; cada capítulo com `chapter` e `verses`; cada versículo com `verse`, `text` e opcionalmente `name`. Ambas as importações substituem `~/.local/share/emaus/biblia.tsv`. O versículo do dia depende da data local.
+O JSON deve ter `books`, cada livro com `name` e `chapters`; cada capítulo com `chapter` e `verses`; cada versículo com `verse`, `text` e opcionalmente `name`. A importação cria `~/.local/share/emaus/biblia.tsv`, que tem prioridade sobre `data/biblia.tsv`. Apague esse arquivo para voltar à Bíblia padrão.
+
+Se você tem os PDFs de uma Bíblia que adquiriu, copie-os para a raiz do projeto como `biblia-at.pdf` (Antigo Testamento) e `biblia-nt.pdf` (Novo Testamento). O botão **Páginas do PDF** aparece no leitor e exibe as páginas originais (requer `pdftotext` e `pdftoppm`, do Poppler). Os PDFs estão no `.gitignore` e nunca devem ser enviados ao repositório.
 
 Para verificar o agendamento: `systemctl --user status emaus-versiculo.timer`. Para desativar: `systemctl --user disable --now emaus-versiculo.timer`.

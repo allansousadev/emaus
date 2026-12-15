@@ -15,7 +15,10 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 ROOT = Path(sys.argv[1])
 DATA = Path.home() / '.local/share/emaus'
 STATE = DATA / 'leitura.json'
-PDFS = {'Antigo Testamento': ROOT / 'AT-NVI-Pt.pdf', 'Novo Testamento': ROOT / 'NT-NVI-Pt.pdf'}
+# Default text: public domain Bíblia Portuguesa Mundial (see data/FONTE.md).
+BIBLE = ROOT / 'data/biblia.tsv'
+# Optional PDFs of a Bible the user owns, shown page by page.
+PDFS = {'Antigo Testamento': ROOT / 'biblia-at.pdf', 'Novo Testamento': ROOT / 'biblia-nt.pdf'}
 
 
 def empty_state():
@@ -44,7 +47,7 @@ def save_state(state):
 
 class Reader(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Emaús — Bíblia NVI (PDF de 2005)')
+        super().__init__(application=app, title='Emaús — Bíblia (páginas do PDF)')
         self.set_icon_name('io.github.emaus.Launcher')
         self.set_default_size(900, 750)
         try:
@@ -56,7 +59,7 @@ class Reader(Adw.ApplicationWindow):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.set_content(root)
         header = Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title='Bíblia', subtitle='NVI · 2005'))
+        header.set_title_widget(Adw.WindowTitle(title='Bíblia', subtitle='Páginas do PDF'))
         root.append(header)
 
         controls = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -146,7 +149,7 @@ class Reader(Adw.ApplicationWindow):
             self.error(f'Não foi possível ler o PDF: {e}'); return
         self.text.get_buffer().set_text(result.stdout.strip())
         self.picture.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(image.stdout)))
-        self.status.set_text(f'{book} · página {page} · NVI dos PDFs fornecidos (2005)')
+        self.status.set_text(f'{book} · página {page}')
         self.loading = True
         key = f'{book}:{page}'
         self.favorite.set_active(key in self.state['favorites'])
@@ -220,65 +223,22 @@ def book_label(name):
     return name.title().replace(' Dos ', ' dos ').replace(' Das ', ' das ')
 
 
-def load_chapters():
-    """Index only the supplied PDFs; leave their original page reader available."""
+def load_chapters(path=BIBLE):
+    """Verses by book and chapter from a 'Livro capítulo:versículo<TAB>texto' file."""
+    names = {book_label(name): name for name in BOOKS}
     result = {}
-    for testament, names in [(list(PDFS)[0], BOOKS[:39]), (list(PDFS)[1], BOOKS[39:])]:
-        raw = subprocess.run(['pdftotext', '-raw', str(PDFS[testament]), '-'],
-                             capture_output=True, check=True, text=True).stdout
-        positions = []
-        for name in names:
-            match = re.search(r'(?:\A|\f)' + re.escape(name) + r'\n', raw)
-            if not match:
-                raise ValueError(f'Livro não encontrado no PDF: {name}')
-            positions.append((match.start(), match.end()))
-        for index, name in enumerate(names):
-            text = raw[positions[index][1]:positions[index + 1][0] if index + 1 < len(names) else len(raw)]
-            pages = []
-            for page in text.split('\f'):
-                # Footnotes begin with a letter and a chapter.verse reference.
-                page = re.split(r'(?m)^\s*[a-z]\s*\n\d+\.\d', page, maxsplit=1)[0]
-                page = re.sub(r'\n\d+[ \t]*$', '', page)
-                pages.append(page)
-            text = '\n'.join(pages)
-            marker = r'(?m)^(?:Capítulo|Salmo)\s+(\d+)\s*$'
-            matches = list(re.finditer(marker, text))
-            chapters = {}
-            if not matches:
-                chapters[1] = text
-            else:
-                for i, match in enumerate(matches):
-                    number = int(match.group(1))
-                    chapters[number] = text[match.end():matches[i + 1].start() if i + 1 < len(matches) else len(text)]
-            result[name] = chapters
+    with open(path, encoding='utf-8') as source:
+        for number, line in enumerate(source, 1):
+            reference, separator, text = line.rstrip('\n').partition('\t')
+            match = re.fullmatch(r'(.+) (\d+):(\d+)', reference)
+            if not separator or not match or match.group(1) not in names:
+                raise ValueError(f'linha {number} inválida em {path.name}')
+            book, chapter, verse = names[match.group(1)], int(match.group(2)), int(match.group(3))
+            result.setdefault(book, {}).setdefault(chapter, []).append((verse, text))
+    missing = [book_label(name) for name in BOOKS if name not in result]
+    if missing:
+        raise ValueError('livros ausentes: ' + ', '.join(missing))
     return result
-
-
-def parse_verses(text, preserve_lines=False):
-    # In these PDFs verse numbers precede a line break, including mid-paragraph.
-    matches = list(re.finditer(r'(?<!\S)(\d{1,3})[ \t]*(?:[a-z])?[ \t]*\n', text))
-    verses = []
-    expected = 1
-    start = None
-    heading = ''
-    for match in matches:
-        number = int(match.group(1))
-        if number != expected:
-            continue
-        if start is None:
-            heading = text[:match.start()].strip()
-        else:
-            verses.append((expected - 1, text[start:match.start()]))
-        start = match.end()
-        expected += 1
-    if start is not None:
-        verses.append((expected - 1, text[start:]))
-    def clean(value):
-        value = re.sub(r'(?m)^\s*[a-z]\s*$', '', value)
-        if preserve_lines:
-            return '\n'.join(' '.join(line.split()) for line in value.splitlines() if line.strip())
-        return ' '.join(value.split())
-    return ' '.join(heading.split()), [(number, clean(value)) for number, value in verses]
 
 
 class ReadingControls:
@@ -362,12 +322,14 @@ class ChapterReader(ReadingControls, Adw.ApplicationWindow):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.set_content(root)
         header = Adw.HeaderBar()
-        header.set_title_widget(Adw.WindowTitle(title='Bíblia', subtitle='NVI · 2005'))
+        header.set_title_widget(Adw.WindowTitle(title='Bíblia', subtitle='Bíblia Portuguesa Mundial'))
         root.append(header)
-        original = Gtk.Button(label='Páginas do PDF')
-        original.set_tooltip_text('Abrir páginas originais e favoritos anteriores')
-        original.connect('clicked', lambda *_: Reader(app).present())
-        header.pack_end(original)
+        # The page viewer needs PDFs the user supplies; the repository has none.
+        if all(path.is_file() for path in PDFS.values()):
+            original = Gtk.Button(label='Páginas do PDF')
+            original.set_tooltip_text('Abrir as páginas dos PDFs locais e seus favoritos')
+            original.connect('clicked', lambda *_: Reader(app).present())
+            header.pack_end(original)
         bar = Gtk.Box(spacing=8)
         bar.set_margin_top(12); bar.set_margin_bottom(12); bar.set_margin_start(18); bar.set_margin_end(18)
         root.append(bar)
@@ -406,7 +368,7 @@ class ChapterReader(ReadingControls, Adw.ApplicationWindow):
         side_scroll.set_child(self.grid)
         try:
             self.chapters = load_chapters()
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        except (OSError, ValueError) as error:
             dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE, text=f'Não foi possível carregar os capítulos: {error}')
             dialog.connect('response', lambda d, _: d.destroy()); dialog.present()
             bar.set_sensitive(False)
@@ -452,23 +414,13 @@ class ChapterReader(ReadingControls, Adw.ApplicationWindow):
         if self.current_chapter not in chapters: self.current_chapter = min(chapters)
         number = self.current_chapter
         label = book_label(name)
-        raw_chapter = chapters[number]
-        heading, verses = parse_verses(raw_chapter, name == 'SALMOS')
-        numbers = [int(value) for value in re.findall(r'(?<!\S)(\d{1,3})[ \t]*(?:[a-z])?[ \t]*\n', raw_chapter)]
-        uncertain = not verses or any(len(verses) + 2 < value < 200 for value in numbers)
         self.buffer.set_text('')
         def add(value, tag):
             self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), value, tag)
         add(f'{label} {number}\n', 'title')
-        if uncertain:
-            add('A extração deste capítulo pode estar incompleta. Consulte Páginas do PDF para conferir o texto original.\n\n', 'heading')
-        if heading: add(heading + '\n\n', 'heading')
-        if verses:
-            for verse, text in verses:
-                add(str(verse) + ' ', 'number')
-                add(text + '\n\n', 'verse')
-        else:
-            add(chapters[number].strip(), 'verse')
+        for verse, text in chapters[number]:
+            add(str(verse) + ' ', 'number')
+            add(text + '\n\n', 'verse')
         self.text.scroll_to_iter(self.buffer.get_start_iter(), 0, False, 0, 0)
         self.side_title.set_text(label)
         while child := self.grid.get_first_child(): self.grid.remove(child)
